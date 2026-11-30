@@ -27,22 +27,16 @@ const RelationshipsTree = (props: Props) => {
   const dispatch = useAppDispatch();
 
   const { relationships, loading } = useAppSelector(
-    (state) => state.relationships
+    (state: any) => state.relationships
   );
-  type RelationshipsPayload = {
-    relationshipDefs?: EnumTypeDefData[];
-  } | null;
-  const relationshipsPayload = relationships as RelationshipsPayload;
 
   useEffect(() => {
-    if (relationships === null || relationships === undefined) {
-      dispatch(fetchRelationshipsData());
-    }
-  }, [relationships, dispatch]);
+    dispatch(fetchRelationshipsData());
+  }, [dispatch]);
 
   const relationshipsData = useMemo(() => {
-    if (relationshipsPayload?.relationshipDefs) {
-      return relationshipsPayload.relationshipDefs.map((obj: EnumTypeDefData) => ({
+    if (relationships?.relationshipDefs) {
+      return relationships.relationshipDefs.map((obj: EnumTypeDefData) => ({
         id: obj.name,
         label: obj.name,
         childrenData: [],
@@ -50,7 +44,7 @@ const RelationshipsTree = (props: Props) => {
       }));
     }
     return [];
-  }, [relationshipsPayload]);
+  }, [relationships]);
 
   const treeData = useMemo(
     () => customSortBy(relationshipsData, ["label"]),
@@ -69,7 +63,6 @@ const RelationshipsTree = (props: Props) => {
       sideBarOpen={sideBarOpen}
       loader={loading}
       searchTerm={searchTerm}
-      isPopover={props.isPopover}
     />
   );
 };

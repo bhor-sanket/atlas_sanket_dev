@@ -25,27 +25,19 @@ import { fetchBusinessMetaData } from "@redux/slice/typeDefSlices/typedefBusines
 const BusinessMetadataTree = (props: Props) => {
   const { sideBarOpen, searchTerm } = props;
   const dispatch = useAppDispatch();
-  const [businessMetadataData, setBusinessMetadataData] = useState<
-    Array<{ id: string; label: string; childrenData: never[]; guid: string }>
-  >([]);
-  const { businessMetaData, loading } = useAppSelector(
-    (state) => state.businessMetaData
+  const [businessMetadataData, setBusinessMetadataData] = useState([]);
+  const { businessMetaData, loading }: any = useAppSelector(
+    (state: any) => state.businessMetaData
   );
-  type BusinessMetadataPayload = {
-    businessMetadataDefs?: EnumTypeDefData[];
-  } | null;
-  const businessMetadataPayload = businessMetaData as BusinessMetadataPayload;
 
   useEffect(() => {
-    if (businessMetaData === null || businessMetaData === undefined) {
-      dispatch(fetchBusinessMetaData());
-    }
-  }, [businessMetaData, dispatch]);
+    dispatch(fetchBusinessMetaData());
+  }, []);
 
   useEffect(() => {
-    if (businessMetadataPayload?.businessMetadataDefs != undefined) {
+    if (businessMetaData?.businessMetadataDefs != undefined) {
       const businessMetaDataStructure =
-        businessMetadataPayload.businessMetadataDefs.map((obj: EnumTypeDefData) => {
+        businessMetaData.businessMetadataDefs.map((obj: EnumTypeDefData) => {
           return {
             id: obj.name,
             label: obj.name,
@@ -55,7 +47,7 @@ const BusinessMetadataTree = (props: Props) => {
         });
       setBusinessMetadataData(businessMetaDataStructure);
     }
-  }, [businessMetadataPayload]);
+  }, [businessMetaData]);
 
   const fetchInitialData = async () => {
     await dispatch(fetchBusinessMetaData());
@@ -74,7 +66,6 @@ const BusinessMetadataTree = (props: Props) => {
       sideBarOpen={sideBarOpen}
       loader={loading}
       searchTerm={searchTerm}
-      isPopover={props.isPopover}
     />
   );
 };

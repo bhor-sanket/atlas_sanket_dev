@@ -18,13 +18,10 @@
 /** Test setup file for Jest and React Testing Library */
 
 import '@testing-library/jest-dom';
-import { TextEncoder, TextDecoder } from 'util';
-
-Object.assign(global, { TextDecoder, TextEncoder });
 
 // Mock ResizeObserver
-(global as unknown as Record<string, unknown>).ResizeObserver = class ResizeObserver {
-  constructor(cb: Record<string, unknown>) {
+(global as any).ResizeObserver = class ResizeObserver {
+  constructor(cb: any) {
     this.callback = cb;
   }
   
@@ -44,8 +41,8 @@ Object.assign(global, { TextDecoder, TextEncoder });
 };
 
 // Mock IntersectionObserver
-(global as unknown as Record<string, unknown>).IntersectionObserver = class IntersectionObserver {
-  constructor(cb: Record<string, unknown>) {
+(global as any).IntersectionObserver = class IntersectionObserver {
+  constructor(cb: any) {
     this.callback = cb;
   }
   
@@ -98,7 +95,7 @@ Object.defineProperty(window, 'getComputedStyle', {
 HTMLCanvasElement.prototype.getContext = jest.fn();
 
 // Polyfill structuredClone for Jest environment
-(global as unknown as Record<string, unknown>).structuredClone = (global as unknown as Record<string, unknown>).structuredClone || ((obj: Record<string, unknown>) => {
+(global as any).structuredClone = (global as any).structuredClone || ((obj: any) => {
   return JSON.parse(JSON.stringify(obj));
 });
 

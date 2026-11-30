@@ -38,13 +38,12 @@ import {
 import { fetchSavedSearchData } from "@redux/slice/savedSearchSlice.ts";
 import { globalSessionData } from "@utils/Enum.ts";
 
-const CustomFiltersTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
+const CustomFiltersTree = ({ sideBarOpen, searchTerm }: Props) => {
   const dispatch = useAppDispatch();
-  const { savedSearchData } = useAppSelector(
-    (state) => state.savedSearch
+  const { savedSearchData }: any = useAppSelector(
+    (state: any) => state.savedSearch
   );
-  const savedSearchList = savedSearchData as SavedSearchArrInterface[] | null;
-  const { relationshipSearch = false } = globalSessionData || {};
+  const { relationshipSearch = {} } = globalSessionData || {};
 
   const [savedSearchTypeData, setSavedSearchTypeData] = useState<
     SavedSearchArrType<true>
@@ -52,12 +51,10 @@ const CustomFiltersTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
   const [customFilterLoader, setCustomFilterLoader] = useState<boolean>(false);
 
   useEffect(() => {
-    if (savedSearchData === null || savedSearchData === undefined) {
-      setCustomFilterLoader(true);
-      dispatch(fetchSavedSearchData());
-      setCustomFilterLoader(false);
-    }
-  }, [savedSearchData, dispatch]);
+    setCustomFilterLoader(true);
+    dispatch(fetchSavedSearchData());
+    setCustomFilterLoader(false);
+  }, []);
 
   const fetchInitialData = async () => {
     setCustomFilterLoader(true);
@@ -75,8 +72,8 @@ const CustomFiltersTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
         : [])
     ];
 
-    let searchTypes = !isEmpty(savedSearchList)
-      ? groupBy(savedSearchList ?? [], "searchType")
+    let searchTypes = !isEmpty(savedSearchData)
+      ? groupBy(savedSearchData, "searchType")
       : groupBy(emptySearchTypes, "searchType");
     for (let type in searchTypes) {
       const getType = (type: string) => {
@@ -177,7 +174,6 @@ const CustomFiltersTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
       sideBarOpen={sideBarOpen}
       loader={customFilterLoader}
       searchTerm={searchTerm}
-      isPopover={isPopover}
     />
   );
 };

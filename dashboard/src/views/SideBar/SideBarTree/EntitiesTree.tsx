@@ -27,33 +27,22 @@ import {
   ServiceTypeArrType,
   ServiceTypeFlatInterface,
   ServiceTypeInterface,
+  TypedefHeaderDataType,
   TypeHeaderInterface
 } from "@models/entityTreeType.ts";
 import { fetchEntityData } from "@redux/slice/typeDefSlices/typedefEntitySlice.ts";
 import { fetchTypeHeaderData } from "@redux/slice/typeDefSlices/typeDefHeaderSlice.ts";
 import { fetchMetricEntity } from "@redux/slice/metricsSlice.ts";
 
-const EntitiesTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
+const EntitiesTree = ({ sideBarOpen, searchTerm }: Props) => {
   const dispatch = useAppDispatch();
-  const { typeHeaderData, loading } = useAppSelector(
-    (state) => state.typeHeader
+  const { typeHeaderData, loading }: TypedefHeaderDataType = useAppSelector(
+    (state: any) => state.typeHeader
   );
-  const typeHeaderList = typeHeaderData as TypeHeaderInterface[] | null;
-  const { allEntityTypesData } = useAppSelector(
-    (state) => state.allEntityTypes
+  const { allEntityTypesData }: any = useAppSelector(
+    (state: any) => state.allEntityTypes
   );
-  const entityTypesPayload = allEntityTypesData as { category?: string } | null;
-  const { entityData } = useAppSelector((state) => state.entity);
-  const { metricsData } = useAppSelector((state) => state.metrics);
-  type MetricsPayload = {
-    data?: {
-      entity?: {
-        entityActive?: Record<string, number>;
-        entityDeleted?: Record<string, number>;
-      };
-    };
-  };
-  const metricsPayload = metricsData as MetricsPayload | null;
+  const { metricsData }: any = useAppSelector((state: any) => state.metrics);
   const [isEmptyServicetype, setisEmptyServicetype] = useState<boolean>(false);
   const [isGroupView, setisGroupView] = useState<boolean>(true);
   const [serviceTypeArr, setServiceTypeArr] = useState<
@@ -64,10 +53,8 @@ const EntitiesTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
   >([]);
 
   useEffect(() => {
-    if (entityData === null || entityData === undefined) {
-      dispatch(fetchEntityData());
-    }
-  }, [entityData, dispatch]);
+    dispatch(fetchEntityData());
+  }, []);
 
   const fetchInitialData = async () => {
     await dispatch(fetchTypeHeaderData());
@@ -76,13 +63,13 @@ const EntitiesTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
   };
 
   useEffect(() => {
-    if (!isEmpty(typeHeaderList)) {
+    if (!isEmpty(typeHeaderData)) {
       const newServiceTypeArr: ServiceTypeArrType<typeof isGroupView> = [];
       const newServiceTypeArrwithEntity: ServiceTypeArrType<
         typeof isGroupView
       > = [];
 
-      typeHeaderList?.forEach((entity: TypeHeaderInterface) => {
+      typeHeaderData?.forEach((entity: TypeHeaderInterface) => {
         let { serviceType = "other_types", category, name, guid } = entity;
         let entityCount = 0;
         let modelName = "";
@@ -97,12 +84,12 @@ const EntitiesTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
 
         if (
           category === "ENTITY" &&
-          metricsPayload &&
-          !isEmpty(metricsPayload.data)
+          metricsData &&
+          !isEmpty(metricsData.data)
         ) {
           entityCount =
-            (metricsPayload.data?.entity?.entityActive?.[name] || 0) +
-            (metricsPayload.data?.entity?.entityDeleted?.[name] || 0);
+            (metricsData.data.entity.entityActive[name] || 0) +
+            (metricsData.data.entity.entityDeleted[name] || 0);
           modelName = entityCount ? `${name} (${entityCount})` : name;
           children = {
             text: modelName,
@@ -136,7 +123,7 @@ const EntitiesTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
         pushRootEntityTotree(newServiceTypeArrwithEntity)
       );
     }
-  }, [typeHeaderList, metricsPayload]);
+  }, [typeHeaderData, metricsData]);
 
   const generateServiceTypeArr = (
     entityCountArr: ServiceTypeArrType<typeof isGroupView>,
@@ -177,7 +164,7 @@ const EntitiesTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
       guid: addOnEntities[0], 
       id: addOnEntities[0],
       name: addOnEntities[0],
-      type: entityTypesPayload?.category,
+      type: allEntityTypesData?.category,
       text: addOnEntities[0]
     };
 
@@ -280,7 +267,6 @@ const EntitiesTree = ({ sideBarOpen, searchTerm, isPopover }: Props) => {
       sideBarOpen={sideBarOpen}
       loader={loading}
       searchTerm={searchTerm}
-      isPopover={isPopover}
     />
   );
 };

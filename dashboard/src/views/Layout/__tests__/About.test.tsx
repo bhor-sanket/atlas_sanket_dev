@@ -23,15 +23,19 @@
  */
 
 import React from 'react'
-import { render, screen } from '@utils/test-utils'
-import '@testing-library/jest-dom'
+import { render, screen, waitFor } from '@utils/test-utils'
 import About from '../About'
-import * as reducerHook from '@hooks/reducerHook'
+
+// Mock API methods
+const mockGetVersion = jest.fn()
+jest.mock('@api/apiMethods/headerApiMethods', () => ({
+	getVersion: (...args: any[]) => mockGetVersion(...args)
+}))
 
 // Mock SkeletonLoader component
 jest.mock('@components/SkeletonLoader', () => ({
 	__esModule: true,
-	default: ({ count, animation, variant, width, sx }: Record<string, unknown>) => (
+	default: ({ count, animation, variant, width, sx }: any) => (
 		<div 
 			data-testid="skeleton-loader"
 			data-count={count}
@@ -47,7 +51,7 @@ jest.mock('@components/SkeletonLoader', () => ({
 
 // Mock MUI components
 jest.mock('@mui/material', () => ({
-	Stack: ({ children, spacing, direction, ...props }: Record<string, unknown>) => (
+	Stack: ({ children, spacing, direction, ...props }: any) => (
 		<div 
 			data-testid={direction === 'column' ? 'stack-column' : 'stack'}
 			data-spacing={spacing}
@@ -57,7 +61,7 @@ jest.mock('@mui/material', () => ({
 			{children}
 		</div>
 	),
-	Typography: ({ children, variant, color, ...props }: Record<string, unknown>) => (
+	Typography: ({ children, variant, color, ...props }: any) => (
 		<div 
 			data-testid={`typography-${variant}`}
 			data-variant={variant}
@@ -67,12 +71,12 @@ jest.mock('@mui/material', () => ({
 			{children}
 		</div>
 	),
-	List: ({ children, dense, ...props }: Record<string, unknown>) => (
+	List: ({ children, dense, ...props }: any) => (
 		<div data-testid="list" data-dense={dense} {...props}>
 			{children}
 		</div>
 	),
-	ListItem: ({ children, button, component, href, target, ...props }: Record<string, unknown>) => (
+	ListItem: ({ children, button, component, href, target, ...props }: any) => (
 		<div 
 			data-testid="list-item"
 			data-button={button}
@@ -84,23 +88,38 @@ jest.mock('@mui/material', () => ({
 			{children}
 		</div>
 	),
-	ListItemText: ({ primary, ...props }: Record<string, unknown>) => (
+	ListItemText: ({ primary, ...props }: any) => (
 		<div data-testid="list-item-text" data-primary={primary} {...props}>
 			{primary}
 		</div>
 	)
 }))
 
-describe('About', () => {
-	let useAppSelectorSpy: jest.SpyInstance
+// Mock Utils
+const mockServerError = jest.fn()
+jest.mock('@utils/Utils', () => ({
+	serverError: (...args: any[]) => mockServerError(...args)
+}))
 
+// Mock console.error to avoid noise in test output
+const originalConsoleError = console.error
+beforeAll(() => {
+	console.error = jest.fn()
+})
+
+afterAll(() => {
+	console.error = originalConsoleError
+})
+
+describe('About', () => {
 	beforeEach(() => {
 		jest.clearAllMocks()
-		useAppSelectorSpy = jest.spyOn(reducerHook, 'useAppSelector')
+		mockGetVersion.mockClear()
+		mockServerError.mockClear()
 	})
 
-	it('should render skeleton loader when loading', () => {
-		useAppSelectorSpy.mockReturnValue({ data: {}, loading: true })
+	it('should render skeleton loader when loading', async () => {
+		mockGetVersion.mockImplementation(() => new Promise(() => {})) // Never resolves
 
 		render(<About />)
 
@@ -113,16 +132,23 @@ describe('About', () => {
 		expect(skeletonLoader).toHaveAttribute('data-width', '100%')
 	})
 
-	it('should render version data when loading is false and data is available', () => {
+	it('should render version data when API call succeeds', async () => {
 		const mockVersionData = {
 			Version: '3.0.0-SNAPSHOT',
 			Description: 'Metadata Management Platform',
 			Revision: 'abc123'
 		}
 
-		useAppSelectorSpy.mockReturnValue({ data: mockVersionData, loading: false })
+		mockGetVersion.mockResolvedValue({
+			data: mockVersionData
+		})
 
 		render(<About />)
+
+		// Wait for loading to finish
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
 
 		// Check version is displayed
 		expect(screen.getByText(/Version:/i)).toBeInTheDocument()
@@ -143,10 +169,16 @@ describe('About', () => {
 		expect(listItem).toHaveAttribute('data-target', '_blank')
 	})
 
-	it('should render empty version when data object is empty', () => {
-		useAppSelectorSpy.mockReturnValue({ data: {}, loading: false })
+	it('should render empty version when API returns empty data object', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: {}
+		})
 
 		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
 
 		// Version should be displayed but empty
 		expect(screen.getByText(/Version:/i)).toBeInTheDocument()
@@ -155,26 +187,177 @@ describe('About', () => {
 		expect(versionTypography.textContent).toContain('Version:')
 	})
 
-	it('should render empty version when data is undefined', () => {
-		useAppSelectorSpy.mockReturnValue({ data: undefined, loading: false })
+	it('should render empty version when API returns undefined data', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: undefined
+		})
 
 		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
 
 		expect(screen.getByText(/Version:/i)).toBeInTheDocument()
 	})
 
-	it('should render empty version when data is null', () => {
-		useAppSelectorSpy.mockReturnValue({ data: null, loading: false })
+	it('should render empty version when API returns null data', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: null
+		})
 
 		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
 
 		expect(screen.getByText(/Version:/i)).toBeInTheDocument()
 	})
 
-	it('should handle versionData with undefined Version property', () => {
-		useAppSelectorSpy.mockReturnValue({ data: { Description: 'Some description' }, loading: false })
+	it('should handle API call error and call serverError', async () => {
+		const mockError = new Error('Network error')
+		mockGetVersion.mockRejectedValue(mockError)
 
 		render(<About />)
+
+		await waitFor(() => {
+			expect(mockServerError).toHaveBeenCalledWith(mockError, expect.any(Object))
+		})
+
+		// Should still show content (not skeleton) after error
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+
+		expect(screen.getByText(/Version:/i)).toBeInTheDocument()
+	})
+
+	it('should handle API call error with response data', async () => {
+		const mockError = {
+			response: {
+				data: {
+					errorMessage: 'Server error occurred'
+				}
+			}
+		}
+		mockGetVersion.mockRejectedValue(mockError)
+
+		render(<About />)
+
+		await waitFor(() => {
+			expect(mockServerError).toHaveBeenCalledWith(mockError, expect.any(Object))
+		})
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+	})
+
+	it('should call getVersion on component mount', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: { Version: '1.0.0' }
+		})
+
+		render(<About />)
+
+		expect(mockGetVersion).toHaveBeenCalledTimes(1)
+		expect(mockGetVersion).toHaveBeenCalledWith()
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+	})
+
+	it('should render correct Typography variants and colors', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: { Version: '2.0.0' }
+		})
+
+		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+
+		// Check Typography variants
+		const body1Typography = screen.getByTestId('typography-body1')
+		expect(body1Typography).toBeInTheDocument()
+
+		const body2Typographies = screen.getAllByTestId('typography-body2')
+		expect(body2Typographies.length).toBeGreaterThan(0)
+
+		// Check color prop for "Get involved!" text
+		const getInvolvedTypography = body2Typographies.find(
+			(el) => el.textContent === 'Get involved!'
+		)
+		expect(getInvolvedTypography).toHaveAttribute('data-color', 'info.main')
+	})
+
+	it('should render Stack components with correct props', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: { Version: '1.0.0' }
+		})
+
+		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+
+		// Check main Stack
+		const mainStack = screen.getByTestId('stack')
+		expect(mainStack).toHaveAttribute('data-spacing', '2')
+
+		// Check column Stack
+		const columnStack = screen.getByTestId('stack-column')
+		expect(columnStack).toHaveAttribute('data-spacing', '1')
+		expect(columnStack).toHaveAttribute('data-direction', 'column')
+	})
+
+	it('should render List with dense prop', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: { Version: '1.0.0' }
+		})
+
+		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+
+		const list = screen.getByTestId('list')
+		expect(list).toHaveAttribute('data-dense', 'true')
+	})
+
+	it('should render ListItemText with correct primary text', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: { Version: '1.0.0' }
+		})
+
+		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+
+		const listItemText = screen.getByTestId('list-item-text')
+		expect(listItemText).toHaveAttribute(
+			'data-primary',
+			'Licensed under the Apache License Version 2.0'
+		)
+	})
+
+	it('should handle versionData with undefined Version property', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: { Description: 'Some description' }
+		})
+
+		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
 
 		expect(screen.getByText(/Version:/i)).toBeInTheDocument()
 		const versionTypography = screen.getByTestId('typography-body1')
@@ -182,19 +365,57 @@ describe('About', () => {
 		expect(versionTypography.textContent).not.toContain('undefined')
 	})
 
-	it('should render gracefully on Redux error state', () => {
-		useAppSelectorSpy.mockReturnValue({ data: null, loading: false, error: 'Network error' })
+	it('should set loader to false after successful API call', async () => {
+		mockGetVersion.mockResolvedValue({
+			data: { Version: '1.0.0' }
+		})
 
 		render(<About />)
 
-		// Verify no skeleton is stuck
-		expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
-		
-		// Verify exact error message
-		expect(screen.getByText('Unknown (failed to fetch version)')).toBeInTheDocument()
-		
-		// Verify no crash, UI still renders
+		// Initially should show loader
+		expect(screen.getByTestId('skeleton-loader')).toBeInTheDocument()
+
+		// After API resolves, loader should be hidden
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+	})
+
+	it('should set loader to false after failed API call', async () => {
+		mockGetVersion.mockRejectedValue(new Error('API Error'))
+
+		render(<About />)
+
+		// Initially should show loader
+		expect(screen.getByTestId('skeleton-loader')).toBeInTheDocument()
+
+		// After API rejects, loader should be hidden
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+	})
+
+	it('should handle API response with null response object', async () => {
+		mockGetVersion.mockResolvedValue(null)
+
+		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+
 		expect(screen.getByText(/Version:/i)).toBeInTheDocument()
-		expect(screen.getByText('Get involved!')).toBeInTheDocument()
+	})
+
+	it('should handle API response with undefined response object', async () => {
+		mockGetVersion.mockResolvedValue(undefined)
+
+		render(<About />)
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('skeleton-loader')).not.toBeInTheDocument()
+		})
+
+		expect(screen.getByText(/Version:/i)).toBeInTheDocument()
 	})
 })

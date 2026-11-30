@@ -17,7 +17,7 @@
 
 
 /**
- * Unit tests for RelationshipsTree.tsx
+ * Unit tests for RelationShipsTree.tsx
  * 
  * Coverage Target: 100%
  * - Statements: 100% (23/23)
@@ -30,7 +30,7 @@ import React from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
-import RelationshipsTree from '../RelationshipsTree'
+import RelationshipsTree from '../RelationShipsTree'
 import { fetchRelationshipsData } from '@redux/slice/typeDefSlices/typedefRelationshipsSlice'
 
 // Mock dependencies
@@ -57,8 +57,7 @@ jest.mock('../SideBarTree.tsx', () => {
 })
 
 jest.mock('@utils/Utils.ts', () => ({
-	customSortBy: jest.fn((arr) => arr.sort((a: any, b: any) => a.label.localeCompare(b.label))),
-	isEmpty: jest.fn((val) => !val || (Array.isArray(val) && val.length === 0))
+	customSortBy: jest.fn((arr) => arr.sort((a: any, b: any) => a.label.localeCompare(b.label)))
 }))
 
 describe('RelationshipsTree', () => {
@@ -145,21 +144,10 @@ describe('RelationshipsTree', () => {
 	})
 
 	describe('Data Fetching', () => {
-		it('should dispatch fetchRelationshipsData on mount if data is empty', () => {
+		it('should dispatch fetchRelationshipsData on mount', () => {
 			renderComponent()
 
 			expect(mockDispatch).toHaveBeenCalledWith({ type: 'fetchRelationshipsData' })
-		})
-
-		it('should not dispatch fetchRelationshipsData on mount if data exists', () => {
-			renderComponent({}, {
-				relationships: {
-					relationships: { relationshipDefs: [{ name: 'test' }] },
-					loading: false
-				}
-			})
-
-			expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'fetchRelationshipsData' })
 		})
 
 		it('should call refreshData when refresh button is clicked', async () => {

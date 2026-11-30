@@ -55,11 +55,10 @@ const TreeNodeIcons = (props: {
   treeName: string;
   updatedData: any;
   isEmptyServicetype: boolean | undefined;
-  isHovered?: boolean;
 }) => {
-  const { node, treeName, updatedData, isEmptyServicetype, isHovered } = props;
+  const { node, treeName, updatedData, isEmptyServicetype } = props;
   const navigate = useNavigate();
-  const toastId = useRef<number | string | null>(null);
+  const toastId: any = useRef(null);
   const [expandNode, setExpandNode] = useState<null | HTMLElement>(null);
   const [renameModal, setRenameModal] = useState<boolean>(false);
   const [deleteModal, setDeleteModal] = useState<boolean>(false);
@@ -144,7 +143,7 @@ const TreeNodeIcons = (props: {
         },
         { replace: true }
       );
-      if (toastId.current) toast.dismiss(toastId.current);
+      toast.dismiss(toastId.current);
       toastId.current = toast.success(`${node.id} was deleted successfully`);
     } catch (error) {
       serverError(error, toastId);
@@ -161,7 +160,7 @@ const TreeNodeIcons = (props: {
         updatedData();
         setRenameModal(false);
         setExpandNode(null);
-        if (toastId.current) toast.dismiss(toastId.current);
+        toast.dismiss(toastId.current);
         toastId.current = toast.success(
           `${filterData.name} was updated successfully`
         );
@@ -188,7 +187,7 @@ const TreeNodeIcons = (props: {
               handleClickNodeMenu(e);
             }}
             size="small"
-            className={`tree-item-more-label ${isHovered || openNode ? "" : "invisible"}`}
+            className="tree-item-more-label"
             data-cy="dropdownMenuButton"
           >
             <MoreHorizOutlinedIcon />
@@ -207,7 +206,7 @@ const TreeNodeIcons = (props: {
           onClick={(e) => {
             handleClickNodeMenu(e);
           }}
-          className={`tree-item-more-label ${isHovered || openNode ? "" : "invisible"}`}
+          className="tree-item-more-label"
           size="small"
           data-cy="dropdownMenuButton"
         >

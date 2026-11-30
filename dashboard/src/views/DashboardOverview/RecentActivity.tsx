@@ -237,9 +237,9 @@ const RecentActivity = memo(() => {
 				"&:hover": { boxShadow: 4 }
 			}}
 		>
-			<Box className="dashboard-card__header">
+			<Box sx={{ pb: 2, borderBottom: "1px solid", borderColor: "divider" }}>
 				<Stack direction="row" justifyContent="space-between" alignItems="center">
-					<Typography className="dashboard-card__title">
+					<Typography sx={{ fontSize: "1rem", fontWeight: 600, color: "#1a1a1a" }}>
 						Recent Activity
 					</Typography>
 					<Link
