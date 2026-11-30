@@ -171,6 +171,7 @@
         <npm-for-v2.version>6.13.7</npm-for-v2.version>
         <okio.version>3.4.0</okio.version>
         <opencsv.version>5.0</opencsv.version>
+        <opentelemetry.javaagent.version>2.27.0</opentelemetry.javaagent.version>
         <paranamer.version>2.7</paranamer.version>
         <poi-ooxml.version>5.4.0</poi-ooxml.version>
         <poi.version>5.4.0</poi.version>
@@ -2431,6 +2432,21 @@
             <id>skipMinify</id>
             <properties>
                 <project.build.dashboardv2.gruntBuild>build</project.build.dashboardv2.gruntBuild>
+            </properties>
+        </profile>
+
+        <!-- Node 12 (node-for-v2) has no darwin-arm64 binary; frontend-maven-plugin falls back to x64 and fails on Apple Silicon -->
+        <profile>
+            <id>darwin-aarch64-dashboardv2-node</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                    <arch>aarch64</arch>
+                </os>
+            </activation>
+            <properties>
+                <node-for-v2.version>v16.20.2</node-for-v2.version>
+                <npm-for-v2.version>8.19.4</npm-for-v2.version>
             </properties>
         </profile>
 
