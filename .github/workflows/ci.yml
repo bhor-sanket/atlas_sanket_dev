@@ -35,9 +35,10 @@ env:
 jobs:
   docker-build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 480
+    timeout-minutes: 180
 
     strategy:
+      fail-fast: false
       matrix:
         java: [ 8, 17 ]
 
